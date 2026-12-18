@@ -348,15 +348,16 @@ Open:
     `snapshot({ stop })`, `snapshot({ commit })` (stops only once the
     caller stored it) and `restore` (inline and in worker mode), the
     CLI's `{save=FILE}`, `{suspend=FILE}` and `--restore`, and the page's
-    Suspend and resume (web.md). A snapshot stays restorable only
-    while its disks are unchanged; vsock sessions and guest TCP
+    Suspend and resume (web.md). By default a snapshot stays restorable
+    while its disks are unchanged. `snapshot({ forkDisks: true })` captures
+    in-memory CowDisk overlays, restored independently on the same base
+    images. vsock sessions and guest TCP
     connections do not survive a restore (the guest's ends are reset), but
     host file systems do, with their open files (in worker mode a
     snapshot waits as one with `commit` does while anything is
     mounted). Next, roughly in order:
-    - **Rewind and fork**: restore one snapshot again after the disk moved
-      on, or several times. Needs the disk state frozen at the seal, e.g.
-      the CowDisk overlay frozen as a read-only layer under a new one.
+    - **Persistent disk forks**: retain versions of writable disk state
+      for backends that write to persistent storage.
     - **Fewer EBUSY refusals**: a job-control-stopped task (^Z) never
       parks, because `arch_do_signal_or_restart` keeps the restart state
       in locals (moving `retval`, `restart_addr` and `continue_addr` into
@@ -419,8 +420,8 @@ Open:
   off it a call that stores only the V registers read), LD1/ST1, LDP/STP
   of V registers, AES, PMULL, SHA1, SHA256 and SHA512 (vec.zig); the
   other generic ops (among them the scalar AdvSIMD FP forms, pairwise and
-  across-lanes FP, FMULX, FABD, FACGE/FACGT, the reciprocal estimates and
-  steps, vector FRINT*, the other vector FCVT* and, without fused multiply-adds, the 2D
+  across-lanes FP, FABD, FACGE/FACGT, the reciprocal estimates and
+  steps without fused multiply-adds, vector FRINT*, the other vector FCVT* and, without fused multiply-adds, the 2D
   FMLA/FMLS, and conversions)
   are calls of the reference interpreter through the kernel's function
   table, with the module's registers spilled around them (2026-11-24).
